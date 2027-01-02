@@ -5,6 +5,7 @@ import ChatPanel from './components/Chat/ChatPanel'
 import VoicePanel from './components/Voice/VoicePanel'
 import HistorySidebar from './components/History/HistorySidebar'
 import { useChatSessions } from './hooks/useChatSessions'
+import { useWebLLM } from './hooks/useWebLLM'
 import './styles/animations.css'
 import './App.css'
 
@@ -15,6 +16,7 @@ export default function App() {
   )
   const [isListening, setIsListening] = useState(true)
   const [isChatLoading, setIsChatLoading] = useState(false)
+  const llm = useWebLLM()
 
   const {
     sessions,
@@ -141,6 +143,7 @@ export default function App() {
               onMessagesChange={updateChatMessages}
               isLoading={isChatLoading}
               onLoadingChange={setIsChatLoading}
+              llm={llm}
             />
           )}
 
@@ -150,6 +153,7 @@ export default function App() {
               onTranscriptChange={updateVoiceTranscript}
               isListening={isListening}
               onListeningChange={setIsListening}
+              llm={llm}
             />
           )}
         </div>

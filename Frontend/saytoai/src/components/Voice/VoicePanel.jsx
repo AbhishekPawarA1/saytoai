@@ -11,8 +11,11 @@ export default function VoicePanel({
   onTranscriptChange,
   isListening,
   onListeningChange,
+  llm,
 }) {
   const [errorNote, setErrorNote] = useState('')
+  const [aiReply, setAiReply] = useState('')
+  const [isGenerating, setIsGenerating] = useState(false)
   const recognitionRef = useRef(null)
   const hasSpeechApi = Boolean(getSpeechRecognition())
 
@@ -61,6 +64,22 @@ export default function VoicePanel({
     }
   }, [isListening, onTranscriptChange])
 
+  async function handleAskAI() {
+    const text = transcript.trim()
+    if (!text || isGenerating) return
+    setIsGenerating(true)
+    setAiReply('')
+
+    const reply = await llm.generateReply(
+      [{ role: 'user', text }],
+      text,
+      (partial) => setAiReply(partial),
+    )
+
+    setAiReply(reply)
+    setIsGenerating(false)
+  }
+
   const statusNote = !isListening
     ? 'Paused — tap Resume to listen again'
     : errorNote
@@ -74,9 +93,20 @@ export default function VoicePanel({
       <div className="panel-header">
         <span className="panel-header__title">Voice Link</span>
         <span className={`panel-header__badge ${isListening ? 'panel-header__badge--live' : ''}`}>
-          {isListening ? 'Live' : 'Paused'}
+          {llm.status === 'loading'
+            ? `Loading ${llm.progressPct}%`
+            : isListening
+              ? 'Live'
+              : 'Paused'}
         </span>
       </div>
+
+      {llm.status === 'loading' && (
+        <div className="llm-progress" role="progressbar" aria-valuenow={llm.progressPct} aria-valuemin={0} aria-valuemax={100}>
+          <div className="llm-progress__bar" style={{ width: `${llm.progressPct}%` }} />
+          <span className="llm-progress__text">{llm.progressText}</span>
+        </div>
+      )}
 
       <div className="voice-status">
         <span className={`status-dot ${isListening ? 'status-dot--active' : ''}`} />
@@ -93,6 +123,13 @@ export default function VoicePanel({
         )}
       </div>
 
+      {aiReply && (
+        <div className="voice-ai-reply" aria-live="polite">
+          <span className="voice-ai-reply__label">AI Response</span>
+          <p className="voice-ai-reply__text">{aiReply}</p>
+        </div>
+      )}
+
       <div className="voice-actions">
         <button
           type="button"
@@ -101,11 +138,26 @@ export default function VoicePanel({
         >
           {isListening ? 'Pause Listening' : 'Resume Listening'}
         </button>
+
+        {transcript && (
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={handleAskAI}
+            disabled={isGenerating}
+          >
+            {isGenerating ? 'Thinking...' : 'Ask AI'}
+          </button>
+        )}
+
         {transcript && (
           <button
             type="button"
             className="btn btn--ghost"
-            onClick={() => onTranscriptChange('')}
+            onClick={() => {
+              onTranscriptChange('')
+              setAiReply('')
+            }}
           >
             Clear
           </button>

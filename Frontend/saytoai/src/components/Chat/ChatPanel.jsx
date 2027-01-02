@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { getSimpleReply, getFollowUpSuggestions } from '../../utils/aiResponses'
+import { getFollowUpSuggestions } from '../../utils/aiResponses'
+import { AI_MODELS } from '../../hooks/useWebLLM'
 import ChatScrollbar from './ChatScrollbar'
 import './ChatPanel.css'
 
@@ -8,13 +9,15 @@ export default function ChatPanel({
   onMessagesChange,
   isLoading,
   onLoadingChange,
+  llm,
 }) {
   const [input, setInput] = useState('')
   const [copiedId, setCopiedId] = useState(null)
-  const [scrollState, setScrollState] = useState({ ratio: 1, canScroll: false })
+  const [streamingText, setStreamingText] = useState('')
+  const [canScroll, setCanScroll] = useState(false)
   const [isScrolling, setIsScrolling] = useState(false)
   const listRef = useRef(null)
-  const timerRef = useRef(null)
+  const trackRef = useRef(null)
   const scrollTimeoutRef = useRef(null)
   const copyTimerRef = useRef(null)
 
@@ -23,12 +26,12 @@ export default function ChatPanel({
     if (!el) return
     const maxScroll = el.scrollHeight - el.clientHeight
     if (maxScroll <= 4) {
-      setScrollState({ ratio: 1, canScroll: false })
+      setCanScroll(false)
+      trackRef.current?.style.setProperty('--scroll-ratio', '1')
     } else {
-      setScrollState({
-        ratio: Math.max(0, Math.min(1, el.scrollTop / maxScroll)),
-        canScroll: true,
-      })
+      setCanScroll(true)
+      const ratio = Math.max(0, Math.min(1, el.scrollTop / maxScroll))
+      trackRef.current?.style.setProperty('--scroll-ratio', ratio.toFixed(4))
     }
   }, [])
 
@@ -38,11 +41,10 @@ export default function ChatPanel({
       el.scrollTop = el.scrollHeight
       syncScroll()
     }
-  }, [messages, isLoading, syncScroll])
+  }, [messages, streamingText, isLoading, syncScroll])
 
   useEffect(() => {
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current)
       if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current)
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
     }
@@ -73,13 +75,14 @@ export default function ChatPanel({
     scrollTimeoutRef.current = setTimeout(() => setIsScrolling(false), 240)
   }
 
-  function handleScrollToRatio(pct) {
+  const handleScrollToRatio = useCallback((pct) => {
     const el = listRef.current
     if (!el) return
     el.scrollTop = pct * (el.scrollHeight - el.clientHeight)
-  }
+    trackRef.current?.style.setProperty('--scroll-ratio', pct.toFixed(4))
+  }, [])
 
-  function sendText(rawText) {
+  async function sendText(rawText) {
     const trimmed = rawText.trim()
     if (!trimmed || isLoading) return
 
@@ -87,13 +90,17 @@ export default function ChatPanel({
     const nextWithUser = [...messages, userMsg]
     onMessagesChange(nextWithUser, trimmed)
     setInput('')
-
+    setStreamingText('')
     onLoadingChange?.(true)
-    timerRef.current = setTimeout(() => {
-      const reply = { id: Date.now() + 1, role: 'ai', text: getSimpleReply(trimmed) }
-      onMessagesChange([...nextWithUser, reply])
-      onLoadingChange?.(false)
-    }, 900)
+
+    const finalReply = await llm.generateReply(nextWithUser, trimmed, (partial) => {
+      setStreamingText(partial)
+    })
+
+    const replyMsg = { id: Date.now() + 1, role: 'ai', text: finalReply }
+    setStreamingText('')
+    onMessagesChange([...nextWithUser, replyMsg])
+    onLoadingChange?.(false)
   }
 
   function handleSend(e) {
@@ -101,14 +108,51 @@ export default function ChatPanel({
     sendText(input)
   }
 
+  const badgeLabel =
+    llm.status === 'loading'
+      ? `Loading ${llm.progressPct}%`
+      : isLoading
+        ? 'Thinking'
+        : 'AI Ready'
+
   return (
     <section className="panel chat-panel" aria-label="Chat interface">
       <div className="panel-header">
         <span className="panel-header__title">Neural Chat</span>
-        <span className={`panel-header__badge ${isLoading ? 'panel-header__badge--busy' : ''}`}>
-          {isLoading ? 'Processing' : 'Ready'}
-        </span>
+
+        <div className="llm-controls">
+          <select
+            className="llm-select"
+            value={llm.modelId}
+            onChange={(e) => llm.changeModel(e.target.value)}
+            disabled={llm.status === 'loading' || isLoading}
+            aria-label="Select AI model"
+          >
+            {AI_MODELS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+
+          <span
+            className={`panel-header__badge ${
+              isLoading || llm.status === 'loading'
+                ? 'panel-header__badge--busy'
+                : 'panel-header__badge--live'
+            }`}
+          >
+            {badgeLabel}
+          </span>
+        </div>
       </div>
+
+      {llm.status === 'loading' && (
+        <div className="llm-progress" role="progressbar" aria-valuenow={llm.progressPct} aria-valuemin={0} aria-valuemax={100}>
+          <div className="llm-progress__bar" style={{ width: `${llm.progressPct}%` }} />
+          <span className="llm-progress__text">{llm.progressText}</span>
+        </div>
+      )}
 
       <div className="chat-body">
         <div
@@ -120,16 +164,14 @@ export default function ChatPanel({
             <div key={msg.id} className={`chat-row chat-row--${msg.role}`}>
               <div className="chat-meta">
                 <span className="chat-tag">{msg.role === 'ai' ? 'AI' : 'You'}</span>
-                {msg.role === 'ai' && (
-                  <button
-                    type="button"
-                    className={`chat-copy-btn ${copiedId === msg.id ? 'chat-copy-btn--copied' : ''}`}
-                    onClick={() => handleCopy(msg.id, msg.text)}
-                    aria-label="Copy AI response"
-                  >
-                    {copiedId === msg.id ? '✓ Copied' : 'Copy'}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className={`chat-copy-btn ${copiedId === msg.id ? 'chat-copy-btn--copied' : ''}`}
+                  onClick={() => handleCopy(msg.id, msg.text)}
+                  aria-label={msg.role === 'ai' ? 'Copy AI response' : 'Copy your prompt'}
+                >
+                  {copiedId === msg.id ? '✓ Copied' : 'Copy'}
+                </button>
               </div>
               <div className={`chat-bubble chat-bubble--${msg.role}`}>
                 {msg.text}
@@ -139,28 +181,35 @@ export default function ChatPanel({
           {isLoading && (
             <div className="chat-row chat-row--ai">
               <span className="chat-tag">AI</span>
-              <div className="chat-bubble chat-bubble--ai chat-bubble--loading" aria-label="Thinking">
-                <span className="typing-dots">
-                  <span />
-                  <span />
-                  <span />
-                </span>
-              </div>
+              {streamingText ? (
+                <div className="chat-bubble chat-bubble--ai">{streamingText}</div>
+              ) : (
+                <div className="chat-bubble chat-bubble--ai chat-bubble--loading" aria-label="Thinking">
+                  <span className="typing-dots">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>
 
         <ChatScrollbar
-          ratio={scrollState.ratio}
-          canScroll={scrollState.canScroll}
+          canScroll={canScroll}
           isScrolling={isScrolling}
+          trackRef={trackRef}
           onScrollToRatio={handleScrollToRatio}
         />
       </div>
 
       {!isLoading && messages[messages.length - 1]?.role === 'ai' && (
         <div className="quick-prompts" aria-label="Suggested follow-ups">
-          {getFollowUpSuggestions(messages).map((prompt) => (
+          {(llm.aiSuggestions?.length > 0
+            ? llm.aiSuggestions
+            : getFollowUpSuggestions(messages)
+          ).map((prompt) => (
             <button
               key={prompt}
               type="button"

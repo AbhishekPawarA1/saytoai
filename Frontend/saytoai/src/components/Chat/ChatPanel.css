@@ -1,10 +1,75 @@
 .chat-panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   flex: 1;
   min-height: 0;
-  max-height: 520px;
+}
+
+.llm-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.llm-select {
+  border: 1px solid var(--border);
+  background: rgba(2, 6, 23, 0.72);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+
+.llm-load-btn {
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  background: rgba(34, 211, 238, 0.14);
+  color: #a5f3fc;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.llm-load-btn:hover {
+  background: rgba(34, 211, 238, 0.24);
+  border-color: rgba(34, 211, 238, 0.75);
+}
+
+.llm-progress {
+  position: relative;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.6);
+  border: 1px solid rgba(34, 211, 238, 0.25);
+  overflow: hidden;
+}
+
+.llm-progress__bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, rgba(139, 92, 246, 0.35), rgba(34, 211, 238, 0.45));
+  transition: width 0.2s ease;
+}
+
+.llm-progress__text {
+  position: relative;
+  z-index: 1;
+  display: block;
+  font-size: 11.5px;
+  color: #bae6fd;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chat-body {
@@ -21,7 +86,6 @@
   flex-direction: column;
   gap: 12px;
   padding: 4px 6px 4px 0;
-  scroll-behavior: smooth;
   scrollbar-width: none;
 }
 
@@ -30,6 +94,7 @@
 }
 
 .snake-track {
+  --scroll-ratio: 1;
   position: relative;
   width: 20px;
   flex-shrink: 0;
@@ -43,10 +108,11 @@
 .snake-thumb {
   position: absolute;
   left: 50%;
+  top: calc(var(--scroll-ratio) * (100% - 76px));
   width: 20px;
   height: 76px;
   transform: translateX(-50%);
-  transition: top 0.08s linear;
+  will-change: top;
   pointer-events: none;
 }
 
@@ -64,7 +130,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-width: 84%;
+  max-width: 90%;
   animation: fadeSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -121,6 +187,7 @@
   border-radius: 16px;
   font-size: 14.5px;
   line-height: 1.48;
+  white-space: pre-wrap;
 }
 
 .chat-bubble--ai {

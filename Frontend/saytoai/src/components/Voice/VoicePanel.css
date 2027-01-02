@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   text-align: center;
   padding: 18px;
 }
@@ -18,8 +18,8 @@
 
 .voice-transcript {
   width: 100%;
-  min-height: 92px;
-  padding: 16px;
+  min-height: 82px;
+  padding: 14px 16px;
   border-radius: 16px;
   background: rgba(2, 6, 23, 0.5);
   border: 1px solid var(--border);
@@ -39,7 +39,35 @@
   color: var(--text-muted);
 }
 
+.voice-ai-reply {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  text-align: left;
+}
+
+.voice-ai-reply__label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+  margin-bottom: 4px;
+}
+
+.voice-ai-reply__text {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
 .voice-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
 }

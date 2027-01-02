@@ -1,32 +1,39 @@
-import { useRef } from 'react'
+import { useRef, useEffect } from 'react'
 
 export default function ChatScrollbar({
-  ratio,
   canScroll,
   isScrolling,
+  trackRef,
   onScrollToRatio,
 }) {
-  const trackRef = useRef(null)
+  const draggingRef = useRef(false)
 
-  if (!canScroll) return null
-
-  function scrollToTrackY(clientY) {
-    const track = trackRef.current
-    if (!track) return
-    const rect = track.getBoundingClientRect()
-    const pct = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height))
-    onScrollToRatio(pct)
-  }
-
-  function handlePointerDown(e) {
-    scrollToTrackY(e.clientY)
-    const onMove = (ev) => scrollToTrackY(ev.clientY)
+  useEffect(() => {
+    const onMove = (ev) => {
+      if (!draggingRef.current || !trackRef.current) return
+      const rect = trackRef.current.getBoundingClientRect()
+      const pct = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height))
+      onScrollToRatio(pct)
+    }
     const onUp = () => {
+      draggingRef.current = false
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    window.addEventListener('pointerup', onUp)
+    return () => {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
     }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
+  }, [trackRef, onScrollToRatio])
+
+  if (!canScroll) return null
+
+  function handlePointerDown(e) {
+    if (!trackRef.current) return
+    draggingRef.current = true
+    const rect = trackRef.current.getBoundingClientRect()
+    const pct = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+    onScrollToRatio(pct)
   }
 
   return (
@@ -36,14 +43,10 @@ export default function ChatScrollbar({
       onPointerDown={handlePointerDown}
       role="scrollbar"
       aria-label="Chat scroll"
-      aria-valuenow={Math.round(ratio * 100)}
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <div
-        className="snake-thumb"
-        style={{ top: `calc(${ratio * 100}% - ${ratio * 76}px)` }}
-      >
+      <div className="snake-thumb">
         <svg
           className="snake-svg"
           viewBox="0 0 24 76"
