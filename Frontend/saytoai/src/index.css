@@ -1,9 +1,11 @@
 :root {
-  --bg: #0b0d14;
-  --surface: rgba(255, 255, 255, 0.05);
-  --surface-hover: rgba(255, 255, 255, 0.09);
-  --border: rgba(255, 255, 255, 0.12);
-  --text: #f1f5f9;
+  --bg: #070911;
+  --surface: rgba(15, 23, 42, 0.62);
+  --surface-strong: rgba(15, 23, 42, 0.82);
+  --surface-hover: rgba(30, 41, 59, 0.72);
+  --border: rgba(255, 255, 255, 0.11);
+  --border-glow: rgba(34, 211, 238, 0.45);
+  --text: #f8fafc;
   --text-muted: #94a3b8;
   --accent: #8b5cf6;
   --accent-2: #22d3ee;
@@ -19,7 +21,11 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: radial-gradient(circle at 50% 20%, #1a1f36 0%, var(--bg) 70%);
+  background:
+    radial-gradient(circle at 18% 15%, rgba(139, 92, 246, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 82% 20%, rgba(34, 211, 238, 0.18) 0%, transparent 40%),
+    radial-gradient(circle at 50% 88%, rgba(79, 70, 229, 0.16) 0%, transparent 48%),
+    var(--bg);
   color: var(--text);
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;

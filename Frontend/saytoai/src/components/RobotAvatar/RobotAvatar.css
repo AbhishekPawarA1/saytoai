@@ -1,0 +1,169 @@
+.anime-stage {
+  --look-x: 0px;
+  --look-y: 0px;
+  --pupil-x: 0px;
+  --pupil-y: 0px;
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  position: relative;
+  flex-shrink: 0;
+  width: 186px;
+  height: 186px;
+  display: grid;
+  place-items: center;
+  perspective: 600px;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.anime-stage--voice {
+  width: 146px;
+  height: 146px;
+}
+
+.anime-stage--compact {
+  width: 112px;
+  height: 112px;
+}
+
+.anime-glow {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.4), rgba(34, 211, 238, 0.16) 55%, transparent 74%);
+  filter: blur(22px);
+  pointer-events: none;
+  transition: background 0.3s ease, transform 0.3s ease;
+  animation: glowPulse 3.6s ease-in-out infinite;
+}
+
+.anime-stage--listening .anime-glow {
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.58), rgba(139, 92, 246, 0.26) 55%, transparent 74%);
+  animation: glowPulse 1.5s ease-in-out infinite;
+}
+
+.anime-stage--charging .anime-glow {
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.55), rgba(139, 92, 246, 0.3) 55%, transparent 75%);
+  animation: glowPulse 1.3s ease-in-out infinite;
+}
+
+.anime-svg {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  z-index: 2;
+  will-change: transform;
+  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transition: transform 0.05s linear;
+  animation: idleFloat 3.4s ease-in-out infinite;
+  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.45));
+}
+
+.anime-stage--listening .anime-svg {
+  animation: listenTilt 2.2s ease-in-out infinite;
+}
+
+.anime-stage--charging .anime-svg {
+  animation: idleFloat 1.6s ease-in-out infinite;
+}
+
+.bot-antenna {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: antennaSway 3.4s ease-in-out infinite;
+}
+
+.bot-beacon {
+  animation: dotBlink 2s ease-in-out infinite;
+}
+
+.bot-beacon--fast {
+  animation: dotBlink 0.45s ease-in-out infinite;
+}
+
+.bot-core-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kiSpin 4s linear infinite;
+}
+
+.anime-stage--charging .bot-core-ring {
+  animation: kiSpin 1.4s linear infinite;
+}
+
+.bot-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: glowPulse 2s ease-in-out infinite;
+}
+
+.bot-sensor--active {
+  animation: dotBlink 0.6s ease-in-out infinite;
+}
+
+.anime-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: eyeBlink 4.4s ease-in-out infinite;
+}
+
+.bot-eye-track {
+  transform: translate(var(--look-x), var(--look-y));
+  will-change: transform;
+}
+
+.bot-pupil-track {
+  transform: translate(var(--pupil-x), var(--pupil-y));
+  will-change: transform;
+}
+
+.bot-eye-glow {
+  filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.75));
+}
+
+.bot-eye-glow--thinking {
+  animation: glowPulse 1s ease-in-out infinite;
+}
+
+.listen-rings {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.listen-ring {
+  position: absolute;
+  width: 78%;
+  height: 78%;
+  border-radius: 50%;
+  border: 2px solid rgba(34, 211, 238, 0.65);
+  animation: rippleOut 2.1s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}
+
+.listen-ring--2 { animation-delay: 0.7s; }
+.listen-ring--3 { animation-delay: 1.4s; }
+
+.voice-bars {
+  position: absolute;
+  bottom: -6px;
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 22px;
+  z-index: 3;
+}
+
+.voice-bars span {
+  width: 4px;
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  animation: barDance 0.9s ease-in-out infinite;
+}
+
+.voice-bars span:nth-child(2) { animation-delay: 0.15s; }
+.voice-bars span:nth-child(3) { animation-delay: 0.3s; }
+.voice-bars span:nth-child(4) { animation-delay: 0.45s; }
+.voice-bars span:nth-child(5) { animation-delay: 0.6s; }

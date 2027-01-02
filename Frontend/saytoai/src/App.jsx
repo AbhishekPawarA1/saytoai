@@ -1,13 +1,31 @@
 import { useState } from 'react'
-import AnimeFace from './components/AnimeFace'
-import ChatPanel from './components/ChatPanel'
-import VoicePanel from './components/VoicePanel'
+import RobotAvatar from './components/RobotAvatar/RobotAvatar'
+import HomeHero from './components/Home/HomeHero'
+import ChatPanel from './components/Chat/ChatPanel'
+import VoicePanel from './components/Voice/VoicePanel'
+import HistorySidebar from './components/History/HistorySidebar'
+import { useChatSessions } from './hooks/useChatSessions'
+import './styles/animations.css'
 import './App.css'
 
 export default function App() {
   const [mode, setMode] = useState(null)
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 820 : true,
+  )
   const [isListening, setIsListening] = useState(true)
   const [isChatLoading, setIsChatLoading] = useState(false)
+
+  const {
+    sessions,
+    activeId,
+    activeSession,
+    setActiveId,
+    createAndActivate,
+    deleteById,
+    updateChatMessages,
+    updateVoiceTranscript,
+  } = useChatSessions()
 
   const faceMode =
     mode === null
@@ -20,93 +38,122 @@ export default function App() {
           ? 'charging'
           : 'chat'
 
-  function selectMode(nextMode) {
-    setMode(nextMode)
+  function startNewSession(targetMode) {
+    createAndActivate(targetMode)
+    setMode(targetMode)
     setIsChatLoading(false)
-    if (nextMode === 'voice') {
-      setIsListening(true)
-    }
+    if (targetMode === 'voice') setIsListening(true)
+  }
+
+  function handleSelectSession(id) {
+    const found = sessions.find((s) => s.id === id)
+    if (!found) return
+    setActiveId(found.id)
+    setMode(found.mode)
+    setIsChatLoading(false)
+    if (found.mode === 'voice') setIsListening(true)
+    if (window.innerWidth < 820) setSidebarOpen(false)
+  }
+
+  function switchModeTab(nextMode) {
+    if (nextMode === mode) return
+    startNewSession(nextMode)
   }
 
   return (
-    <main className="app">
+    <div
+      className={`layout-shell ${mode !== null ? 'layout-shell--workspace' : ''} ${mode !== null && !sidebarOpen ? 'layout-shell--sidebar-closed' : ''}`}
+    >
       {mode !== null && (
-        <header className="top-bar">
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            onClick={() => selectMode(null)}
-          >
-            ← Back
-          </button>
-          <div className="mode-switch" role="tablist" aria-label="AI Mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'chat'}
-              className={`mode-pill ${mode === 'chat' ? 'mode-pill--active' : ''}`}
-              onClick={() => selectMode('chat')}
-            >
-              Chat
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'voice'}
-              className={`mode-pill ${mode === 'voice' ? 'mode-pill--active' : ''}`}
-              onClick={() => selectMode('voice')}
-            >
-              Voice
-            </button>
-          </div>
-        </header>
+        <HistorySidebar
+          sessions={sessions}
+          activeId={activeId}
+          isOpen={sidebarOpen}
+          onSelectSession={handleSelectSession}
+          onNewSession={() => startNewSession(mode)}
+          onDeleteSession={(id) => deleteById(id, setMode)}
+          onClose={() => setSidebarOpen(false)}
+        />
       )}
 
-      <div className={`stage ${mode ? 'stage--active' : 'stage--home'}`}>
-        <AnimeFace mode={faceMode} compact={mode === 'chat'} />
-
-        {mode === null && (
-          <div className="home-controls">
-            <h1 className="title">SayToAI</h1>
-            <p className="subtitle">Choose how you want to interact</p>
-            <div className="option-grid">
+      <main className="app">
+        {mode !== null && (
+          <header className="top-bar">
+            <div className="top-bar__left">
               <button
                 type="button"
-                className="option-card"
-                onClick={() => selectMode('chat')}
+                className="btn btn--ghost btn--sm"
+                onClick={() => setSidebarOpen((v) => !v)}
+                aria-label="Toggle history sidebar"
+                title="History"
               >
-                <span className="option-card__icon" aria-hidden="true">💬</span>
-                <span className="option-card__label">Chat</span>
-                <span className="option-card__desc">Type &amp; read replies</span>
+                ☰
               </button>
-
               <button
                 type="button"
-                className="option-card option-card--voice"
-                onClick={() => selectMode('voice')}
+                className="btn btn--ghost btn--sm"
+                onClick={() => setMode(null)}
               >
-                <span className="option-card__icon" aria-hidden="true">🎙️</span>
-                <span className="option-card__label">Voice</span>
-                <span className="option-card__desc">Talk &amp; AI listens</span>
+                ← Home
               </button>
             </div>
-          </div>
+
+            <div className="brand-mini" aria-hidden="true">
+              <span className="status-dot status-dot--active" />
+              <span>SayToAI</span>
+            </div>
+
+            <div className="mode-switch" role="tablist" aria-label="AI Mode">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'chat'}
+                className={`mode-pill ${mode === 'chat' ? 'mode-pill--active' : ''}`}
+                onClick={() => switchModeTab('chat')}
+              >
+                Chat
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'voice'}
+                className={`mode-pill ${mode === 'voice' ? 'mode-pill--active' : ''}`}
+                onClick={() => switchModeTab('voice')}
+              >
+                Voice
+              </button>
+            </div>
+          </header>
         )}
 
-        {mode === 'chat' && (
-          <ChatPanel
-            isLoading={isChatLoading}
-            onLoadingChange={setIsChatLoading}
+        <div className={`stage ${mode ? 'stage--active' : 'stage--home'}`}>
+          <RobotAvatar
+            mode={faceMode}
+            compact={mode === 'chat'}
+            voice={mode === 'voice'}
           />
-        )}
 
-        {mode === 'voice' && (
-          <VoicePanel
-            isListening={isListening}
-            onListeningChange={setIsListening}
-          />
-        )}
-      </div>
-    </main>
+          {mode === null && <HomeHero onSelectMode={startNewSession} />}
+
+          {mode === 'chat' && activeSession && (
+            <ChatPanel
+              messages={activeSession.messages}
+              onMessagesChange={updateChatMessages}
+              isLoading={isChatLoading}
+              onLoadingChange={setIsChatLoading}
+            />
+          )}
+
+          {mode === 'voice' && activeSession && (
+            <VoicePanel
+              transcript={activeSession.transcript}
+              onTranscriptChange={updateVoiceTranscript}
+              isListening={isListening}
+              onListeningChange={setIsListening}
+            />
+          )}
+        </div>
+      </main>
+    </div>
   )
 }

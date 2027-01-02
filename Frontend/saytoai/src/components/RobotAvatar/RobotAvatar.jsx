@@ -1,13 +1,18 @@
 import { memo, useEffect, useRef } from 'react'
+import './RobotAvatar.css'
 
 /**
  * Fully Animated AI Robot Character:
- * - Anti-gravity hover float + pointer-tracking LED visor eyes + digital blinking
- * - Animated antenna beacon + pulsing chest AI core
+ * - Expressive 2-layer parallax LED eyes & 3D head tilt that follow the cursor
+ * - Anti-gravity hover float + digital blinking + pulsing chest AI core
  * - Thinking/loading mode: scanning visor + spinning core + rapid antenna signal
  * - Voice listening mode: lit ear sensors, sonar rings, digital waveform mouth & equalizer
  */
-const AnimeFace = memo(function AnimeFace({ mode = 'idle', compact = false }) {
+const RobotAvatar = memo(function RobotAvatar({
+  mode = 'idle',
+  compact = false,
+  voice = false,
+}) {
   const stageRef = useRef(null)
   const isListening = mode === 'listening'
   const isThinking = mode === 'charging' || mode === 'speaking'
@@ -24,17 +29,24 @@ const AnimeFace = memo(function AnimeFace({ mode = 'idle', compact = false }) {
         const rect = el.getBoundingClientRect()
         const cx = rect.left + rect.width / 2
         const cy = rect.top + rect.height / 2
-        const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / (window.innerWidth * 0.35)))
-        const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / (window.innerHeight * 0.35)))
-        el.style.setProperty('--look-x', `${(dx * 4).toFixed(2)}px`)
-        el.style.setProperty('--look-y', `${(dy * 2.5).toFixed(2)}px`)
-        el.style.setProperty('--tilt-x', `${(dx * 4).toFixed(2)}deg`)
+        const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / (window.innerWidth * 0.2)))
+        const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / (window.innerHeight * 0.2)))
+
+        el.style.setProperty('--look-x', `${(dx * 8.5).toFixed(2)}px`)
+        el.style.setProperty('--look-y', `${(dy * 5.5).toFixed(2)}px`)
+        el.style.setProperty('--pupil-x', `${(dx * 3.5).toFixed(2)}px`)
+        el.style.setProperty('--pupil-y', `${(dy * 2.5).toFixed(2)}px`)
+        el.style.setProperty('--tilt-y', `${(dx * 10).toFixed(2)}deg`)
+        el.style.setProperty('--tilt-x', `${(-dy * 7).toFixed(2)}deg`)
       })
     }
 
     const handleLeave = () => {
       el.style.setProperty('--look-x', '0px')
       el.style.setProperty('--look-y', '0px')
+      el.style.setProperty('--pupil-x', '0px')
+      el.style.setProperty('--pupil-y', '0px')
+      el.style.setProperty('--tilt-y', '0deg')
       el.style.setProperty('--tilt-x', '0deg')
     }
 
@@ -50,10 +62,9 @@ const AnimeFace = memo(function AnimeFace({ mode = 'idle', compact = false }) {
   return (
     <div
       ref={stageRef}
-      className={`anime-stage ${compact ? 'anime-stage--compact' : ''} anime-stage--${mode}`}
+      className={`anime-stage ${compact ? 'anime-stage--compact' : ''} ${voice ? 'anime-stage--voice' : ''} anime-stage--${mode}`}
       aria-label={`AI Robot is ${mode}`}
     >
-      {/* Voice listening sonar rings */}
       {isListening && (
         <div className="listen-rings" aria-hidden="true">
           <span className="listen-ring listen-ring--1" />
@@ -62,7 +73,6 @@ const AnimeFace = memo(function AnimeFace({ mode = 'idle', compact = false }) {
         </div>
       )}
 
-      {/* Soft ambient glow behind robot */}
       <div className="anime-glow" aria-hidden="true" />
 
       <svg
@@ -91,14 +101,21 @@ const AnimeFace = memo(function AnimeFace({ mode = 'idle', compact = false }) {
             <stop offset="0%" stopColor="#22d3ee" />
             <stop offset="100%" stopColor="#8b5cf6" />
           </linearGradient>
+          <radialGradient id="eyeIris" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#a5f3fc" />
+            <stop offset="65%" stopColor="#22d3ee" />
+            <stop offset="100%" stopColor="#0284c7" />
+          </radialGradient>
           <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#ffffff" />
             <stop offset="45%" stopColor="#22d3ee" />
             <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
           </radialGradient>
+          <clipPath id="visorClip">
+            <rect x="76" y="74" width="108" height="80" rx="24" />
+          </clipPath>
         </defs>
 
-        {/* Animated Antenna */}
         <g className="bot-antenna">
           <rect x="127" y="28" width="6" height="24" rx="3" fill="#64748b" />
           <circle
@@ -106,12 +123,11 @@ const AnimeFace = memo(function AnimeFace({ mode = 'idle', compact = false }) {
             cx="130"
             cy="24"
             r="7"
-            fill={isThinking ? '#fde047' : '#22d3ee'}
+            fill="#22d3ee"
           />
           <circle cx="130" cy="24" r="12" stroke="#22d3ee" strokeWidth="1.5" opacity="0.4" />
         </g>
 
-        {/* Robotic Torso / Shoulders */}
         <path
           d="M66 254 C70 206, 92 188, 130 188 C168 188, 190 206, 194 254 Z"
           fill="url(#botShell)"
@@ -123,17 +139,14 @@ const AnimeFace = memo(function AnimeFace({ mode = 'idle', compact = false }) {
           fill="url(#botDark)"
         />
 
-        {/* Chest AI Core */}
         <circle className="bot-core-ring" cx="130" cy="230" r="15" stroke="url(#botNeon)" strokeWidth="2.2" strokeDasharray="6 4" />
         <circle className="bot-core" cx="130" cy="230" r="11" fill="url(#coreGlow)" />
         <circle cx="130" cy="230" r="4.5" fill="#ffffff" />
 
-        {/* Articulated Mechanical Neck */}
         <rect x="114" y="168" width="32" height="24" rx="6" fill="#334155" stroke="#1e293b" strokeWidth="2" />
         <line x1="116" y1="176" x2="144" y2="176" stroke="#64748b" strokeWidth="2" />
         <line x1="116" y1="183" x2="144" y2="183" stroke="#64748b" strokeWidth="2" />
 
-        {/* Side Audio Sensor Ear-Pods */}
         <rect x="46" y="100" width="18" height="44" rx="9" fill="url(#botDark)" stroke="url(#botNeon)" strokeWidth="2" />
         <rect
           x="51"
@@ -155,7 +168,6 @@ const AnimeFace = memo(function AnimeFace({ mode = 'idle', compact = false }) {
           className={isListening ? 'bot-sensor--active' : ''}
         />
 
-        {/* Robot Helmet Head */}
         <rect
           x="62"
           y="50"
@@ -166,10 +178,8 @@ const AnimeFace = memo(function AnimeFace({ mode = 'idle', compact = false }) {
           stroke="#334155"
           strokeWidth="2.5"
         />
-        {/* Metallic forehead highlight */}
         <path d="M96 58 Q130 52 164 58" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity="0.65" />
 
-        {/* Dark Glass Visor Screen */}
         <rect
           x="74"
           y="72"
@@ -181,64 +191,51 @@ const AnimeFace = memo(function AnimeFace({ mode = 'idle', compact = false }) {
           strokeWidth="2.2"
         />
 
-        {/* Visor Scanline during thinking/loading */}
-        {isThinking && (
-          <rect className="bot-scanline" x="78" y="76" width="104" height="6" rx="3" fill="#22d3ee" opacity="0.45" />
-        )}
+        <g clipPath="url(#visorClip)">
+          <g className="anime-eyes">
+            <g className="bot-eye-track">
+              <rect
+                x="92"
+                y="95"
+                width="22"
+                height="26"
+                rx="11"
+                fill="url(#eyeIris)"
+                className={`bot-eye-glow ${isThinking ? 'bot-eye-glow--thinking' : ''}`}
+              />
+              <g className="bot-pupil-track">
+                <circle cx="103" cy="108" r="5" fill="#082f49" />
+                <circle cx="100.5" cy="105" r="2.7" fill="#ffffff" />
+                <circle cx="106" cy="111.5" r="1.3" fill="#a5f3fc" />
+              </g>
 
-        {/* Digital LED Eyes (pointer-tracking + digital blink) */}
-        <g className="anime-eyes">
-          <g className="anime-pupils">
-            {isThinking ? (
-              <>
-                {/* Processing / focused eyes */}
-                <rect x="92" y="104" width="22" height="8" rx="4" fill="#fde047" />
-                <rect x="146" y="104" width="22" height="8" rx="4" fill="#fde047" />
-              </>
-            ) : isListening ? (
-              <>
-                {/* Happy attentive arched LED eyes */}
-                <path d="M92 110 Q103 96 114 110" stroke="#22d3ee" strokeWidth="6" strokeLinecap="round" />
-                <path d="M146 110 Q157 96 168 110" stroke="#22d3ee" strokeWidth="6" strokeLinecap="round" />
-              </>
-            ) : (
-              <>
-                {/* Glowing cyan LED pill eyes */}
-                <rect x="94" y="96" width="18" height="24" rx="9" fill="#22d3ee" />
-                <circle cx="100" cy="103" r="3" fill="#ffffff" opacity="0.85" />
-                <rect x="148" y="96" width="18" height="24" rx="9" fill="#22d3ee" />
-                <circle cx="154" cy="103" r="3" fill="#ffffff" opacity="0.85" />
-              </>
-            )}
+              <rect
+                x="146"
+                y="95"
+                width="22"
+                height="26"
+                rx="11"
+                fill="url(#eyeIris)"
+                className={`bot-eye-glow ${isThinking ? 'bot-eye-glow--thinking' : ''}`}
+              />
+              <g className="bot-pupil-track">
+                <circle cx="157" cy="108" r="5" fill="#082f49" />
+                <circle cx="154.5" cy="105" r="2.7" fill="#ffffff" />
+                <circle cx="160" cy="111.5" r="1.3" fill="#a5f3fc" />
+              </g>
+            </g>
           </g>
-        </g>
 
-        {/* Digital LED Mouth / Voice Waveform */}
-        {isListening ? (
-          <g className="bot-mouth-wave">
-            <rect x="114" y="133" width="4" height="10" rx="2" fill="#22d3ee" />
-            <rect x="122" y="129" width="4" height="18" rx="2" fill="#22d3ee" />
-            <rect x="130" y="127" width="4" height="22" rx="2" fill="#a855f7" />
-            <rect x="138" y="130" width="4" height="16" rx="2" fill="#22d3ee" />
-            <rect x="146" y="134" width="4" height="8" rx="2" fill="#22d3ee" />
-          </g>
-        ) : isThinking ? (
-          <g className="bot-mouth-dots">
-            <circle cx="118" cy="138" r="3" fill="#fde047" />
-            <circle cx="130" cy="138" r="3" fill="#fde047" />
-            <circle cx="142" cy="138" r="3" fill="#fde047" />
-          </g>
-        ) : (
           <path
-            d="M114 136 Q130 146 146 136"
+            className="bot-eye-track"
+            d="M115 136 Q130 145 145 136"
             stroke="#22d3ee"
             strokeWidth="3.5"
             strokeLinecap="round"
           />
-        )}
+        </g>
       </svg>
 
-      {/* Equalizer bars shown only while listening */}
       {isListening && (
         <div className="voice-bars" aria-hidden="true">
           <span />
@@ -252,4 +249,4 @@ const AnimeFace = memo(function AnimeFace({ mode = 'idle', compact = false }) {
   )
 })
 
-export default AnimeFace
+export default RobotAvatar

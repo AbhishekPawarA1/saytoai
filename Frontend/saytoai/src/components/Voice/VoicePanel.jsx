@@ -1,12 +1,17 @@
 import { useState, useEffect, useRef } from 'react'
+import './VoicePanel.css'
 
 const getSpeechRecognition = () =>
   typeof window !== 'undefined'
     ? window.SpeechRecognition || window.webkitSpeechRecognition
     : null
 
-export default function VoicePanel({ isListening, onListeningChange }) {
-  const [transcript, setTranscript] = useState('')
+export default function VoicePanel({
+  transcript,
+  onTranscriptChange,
+  isListening,
+  onListeningChange,
+}) {
   const [errorNote, setErrorNote] = useState('')
   const recognitionRef = useRef(null)
   const hasSpeechApi = Boolean(getSpeechRecognition())
@@ -33,7 +38,7 @@ export default function VoicePanel({ isListening, onListeningChange }) {
       for (let i = 0; i < event.results.length; i++) {
         text += event.results[i][0].transcript
       }
-      setTranscript(text.trim())
+      onTranscriptChange(text.trim())
     }
 
     recognition.onerror = (event) => {
@@ -54,7 +59,7 @@ export default function VoicePanel({ isListening, onListeningChange }) {
       recognition.stop()
       recognitionRef.current = null
     }
-  }, [isListening])
+  }, [isListening, onTranscriptChange])
 
   const statusNote = !isListening
     ? 'Paused — tap Resume to listen again'
@@ -62,10 +67,17 @@ export default function VoicePanel({ isListening, onListeningChange }) {
       ? errorNote
       : hasSpeechApi
         ? 'Listening to you... speak naturally'
-        : 'Listening animation active (live mic speech recognition is not supported in this browser)'
+        : 'Listening animation active (live mic not supported in this browser)'
 
   return (
     <section className="panel voice-panel" aria-label="Voice interface">
+      <div className="panel-header">
+        <span className="panel-header__title">Voice Link</span>
+        <span className={`panel-header__badge ${isListening ? 'panel-header__badge--live' : ''}`}>
+          {isListening ? 'Live' : 'Paused'}
+        </span>
+      </div>
+
       <div className="voice-status">
         <span className={`status-dot ${isListening ? 'status-dot--active' : ''}`} />
         <span>{statusNote}</span>
@@ -93,7 +105,7 @@ export default function VoicePanel({ isListening, onListeningChange }) {
           <button
             type="button"
             className="btn btn--ghost"
-            onClick={() => setTranscript('')}
+            onClick={() => onTranscriptChange('')}
           >
             Clear
           </button>
