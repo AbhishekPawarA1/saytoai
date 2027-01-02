@@ -5,14 +5,14 @@
 }
 
 .layout-shell--workspace {
-  height: 100svh;
+  height: var(--app-height, 100dvh);
   overflow: hidden;
 }
 
 .layout-shell--workspace .app {
   flex: 1;
   min-width: 0;
-  height: 100svh;
+  height: var(--app-height, 100dvh);
   min-height: 0;
   max-width: 960px;
   padding: 16px 24px 20px;
@@ -26,7 +26,17 @@
 
 @media (max-width: 640px) {
   .layout-shell--workspace .app {
-    padding: 14px 14px 22px;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-height: 560px) {
+  .anime-stage--compact {
+    width: 54px;
+    height: 54px;
+  }
+  .top-bar {
+    margin-bottom: 6px;
   }
 }
 

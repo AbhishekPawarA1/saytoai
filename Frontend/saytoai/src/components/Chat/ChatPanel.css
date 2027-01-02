@@ -251,6 +251,7 @@
 }
 
 .chat-form {
+  flex-shrink: 0;
   display: flex;
   gap: 8px;
   padding: 6px;

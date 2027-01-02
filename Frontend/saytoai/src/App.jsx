@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import RobotAvatar from './components/RobotAvatar/RobotAvatar'
 import HomeHero from './components/Home/HomeHero'
 import ChatPanel from './components/Chat/ChatPanel'
@@ -16,6 +16,24 @@ export default function App() {
   )
   const [isListening, setIsListening] = useState(true)
   const [isChatLoading, setIsChatLoading] = useState(false)
+
+  // Keep workspace height synced to the visible area above mobile keyboards (like ChatGPT/Gemini)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+
+    const syncHeight = () => {
+      document.documentElement.style.setProperty('--app-height', `${vv.height}px`)
+      window.scrollTo(0, 0)
+    }
+
+    syncHeight()
+    vv.addEventListener('resize', syncHeight)
+    return () => {
+      vv.removeEventListener('resize', syncHeight)
+      document.documentElement.style.removeProperty('--app-height')
+    }
+  }, [])
   const llm = useWebLLM()
 
   const {
