@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { getFollowUpSuggestions } from '../../utils/aiResponses'
 import { AI_MODELS } from '../../hooks/useWebLLM'
+import { isSpeechSynthesisSupported, speakText, stopSpeaking } from '../../utils/speechSynthesis'
 import ChatScrollbar from './ChatScrollbar'
 import './ChatPanel.css'
 
@@ -13,6 +14,7 @@ export default function ChatPanel({
 }) {
   const [input, setInput] = useState('')
   const [copiedId, setCopiedId] = useState(null)
+  const [speakingId, setSpeakingId] = useState(null)
   const [streamingText, setStreamingText] = useState('')
   const [canScroll, setCanScroll] = useState(false)
   const [isScrolling, setIsScrolling] = useState(false)
@@ -45,10 +47,23 @@ export default function ChatPanel({
 
   useEffect(() => {
     return () => {
+      stopSpeaking()
       if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current)
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
     }
   }, [])
+
+  function handleSpeakToggle(id, text) {
+    if (speakingId === id) {
+      stopSpeaking()
+      setSpeakingId(null)
+      return
+    }
+    speakText(text, {
+      onStart: () => setSpeakingId(id),
+      onEnd: () => setSpeakingId(null),
+    })
+  }
 
   async function handleCopy(id, text) {
     try {
@@ -172,6 +187,16 @@ export default function ChatPanel({
                 >
                   {copiedId === msg.id ? '✓ Copied' : 'Copy'}
                 </button>
+                {msg.role === 'ai' && isSpeechSynthesisSupported() && (
+                  <button
+                    type="button"
+                    className={`chat-copy-btn ${speakingId === msg.id ? 'chat-copy-btn--copied' : ''}`}
+                    onClick={() => handleSpeakToggle(msg.id, msg.text)}
+                    aria-label={speakingId === msg.id ? 'Stop speaking' : 'Listen to AI response'}
+                  >
+                    {speakingId === msg.id ? '⏹ Stop' : '🔊 Listen'}
+                  </button>
+                )}
               </div>
               <div className={`chat-bubble chat-bubble--${msg.role}`}>
                 {msg.text}

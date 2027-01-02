@@ -48,6 +48,14 @@
   text-align: left;
 }
 
+.voice-ai-reply__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
 .voice-ai-reply__label {
   display: block;
   font-size: 11px;
@@ -55,7 +63,6 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--accent-2);
-  margin-bottom: 4px;
 }
 
 .voice-ai-reply__text {

@@ -15,6 +15,7 @@ export default function App() {
     typeof window !== 'undefined' ? window.innerWidth >= 820 : true,
   )
   const [isListening, setIsListening] = useState(true)
+  const [isVoiceSpeaking, setIsVoiceSpeaking] = useState(false)
   const [isChatLoading, setIsChatLoading] = useState(false)
 
   // Keep workspace height synced to the visible area above mobile keyboards (like ChatGPT/Gemini)
@@ -51,9 +52,11 @@ export default function App() {
     mode === null
       ? 'idle'
       : mode === 'voice'
-        ? isListening
-          ? 'listening'
-          : 'idle'
+        ? isVoiceSpeaking
+          ? 'speaking'
+          : isListening
+            ? 'listening'
+            : 'idle'
         : isChatLoading
           ? 'charging'
           : 'chat'
@@ -171,6 +174,7 @@ export default function App() {
               onTranscriptChange={updateVoiceTranscript}
               isListening={isListening}
               onListeningChange={setIsListening}
+              onSpeakingChange={setIsVoiceSpeaking}
               llm={llm}
             />
           )}
